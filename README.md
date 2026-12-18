@@ -5,7 +5,7 @@ It is plain Python and runs on Linux (e.g. a Raspberry Pi), Windows and macOS. D
 
 ## Demo
 
-[![Full demo video](https://img.youtube.com/vi/xIUw3uFz3Cw/hqdefault.jpg)](https://youtu.be/yeHk0Zn5yWY)
+[![Full demo video](https://img.youtube.com/vi/xIUw3uFz3Cw/hqdefault.jpg)](https://youtu.be/rd0L_7jv5Ho?si=Z7HqJ6MYjkLsbyBu)
 
 - Full video: https://youtu.be/yeHk0Zn5yWY
 - Short: https://youtube.com/shorts/xIUw3uFz3Cw
