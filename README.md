@@ -83,7 +83,7 @@ other setups you open `http://<host>:8731`. It must be in the same folder as `se
 answer in the box underneath and press **Send**. **Enter** sends an empty answer, like pressing Enter in a terminal.
 Secret answers (the PIN and passcode) are hidden while you type.
 
-**Top-right icons:** ◐ switches between light and dark themes. ⓘ opens the help panel, which also shows the
+**Top-right icons:** the theme button switches between light and dark. The ⓘ button opens the help panel, which also shows the
 Home Assistant entities. In the add-on, that panel has a **Create it** button if the script is missing.
 
 **HTTP API** (what the page and the HA YAML use, handy for your own automations):
