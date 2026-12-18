@@ -5,9 +5,10 @@ It is plain Python and runs on Linux (e.g. a Raspberry Pi), Windows and macOS. D
 
 ## Demo
 
-[![Demo video](https://img.youtube.com/vi/xIUw3uFz3Cw/hqdefault.jpg)](https://youtube.com/shorts/xIUw3uFz3Cw)
+[![Full demo video](https://img.youtube.com/vi/yeHk0Zn5yWY/hqdefault.jpg)](https://youtu.be/yeHk0Zn5yWY)
 
-- YouTube: https://youtube.com/shorts/xIUw3uFz3Cw
+- Full video: https://youtu.be/yeHk0Zn5yWY
+- Short: https://youtube.com/shorts/xIUw3uFz3Cw
 - Instagram: https://www.instagram.com/p/Dg1GcyeokWj/
 
 ## What's in it
