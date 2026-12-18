@@ -1,0 +1,33 @@
+name: oneclick-youtube-autojailbreak
+version: "0.2.2"
+slug: oneclick_youtube_autojailbreak
+description: Powers a PS5 on over Bluetooth and opens YouTube (Y2JB) to load the jailbreak, with a pairing wizard
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+# The page: Home Assistant ingress (sidebar panel).
+ingress: true
+ingress_port: 8731
+panel_icon: mdi:youtube
+panel_title: PS5 AutoJB
+# DDP and Remote Play talk to the console on the LAN (UDP 9302, TCP/UDP 9295-9304), and Bluetooth HCI sockets only
+# exist in the host's network namespace.
+host_network: true
+# Raw HCI: pywakepsx-on-bt changes the adapter's address for a moment and pages the console.
+privileged:
+  - NET_ADMIN
+  - NET_RAW
+# --pair reads the controller's addresses over USB.
+usb: true
+apparmor: false
+# hassio.addon_stdin: "run", "always", "rehearse" or "status".
+stdin: true
+# Once paired it creates script.ps5_youtube_jailbreak (a button and an action) and keeps sensor.ps5_youtube_jailbreak
+# and the ps5_youtube_jailbreak_finished event up to date.
+homeassistant_api: true
+# The setup (pairing keys, passcode, YouTube reference) lives in the add-on's own config folder.
+map:
+  - addon_config:rw

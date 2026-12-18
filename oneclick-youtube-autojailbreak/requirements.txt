@@ -1,0 +1,17 @@
+# Install in two steps (see README.md): first `pip install --no-deps playdirector==0.4.2`, then this file.
+# playdirector asks for netifaces, which does not install on Windows with Python 3.12+ (it has to be compiled);
+# ps5_youtube.py does not need it because it always uses the console's IP address.
+aiohttp>=3.9,<4
+async-timeout>=4,<6
+pyps4-2ndscreen>=1.2.1,<2
+cryptography>=41
+pycryptodomex>=3.20
+protobuf>=4.21.1,<7
+requests>=2.31,<3
+pyee>=12,<13
+pyyaml>=6,<7
+av>=12
+numpy
+pillow
+pywakepsx-on-bt==0.1.0 ; platform_system == "Linux"
+pyusb ; platform_system == "Linux"

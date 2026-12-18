@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PS5 AutoJB</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+  :root {
+    --bg: #eef0f4; --bg2: #e3e6ee; --panel: #ffffff; --panel2: #f6f7fb;
+    --text: #1c1c22; --muted: #5d5d6b; --line: #d9d9e0; --line2: #e6e7ee;
+    --accent: #1f6feb; --accent-text: #ffffff; --accent-weak: #e7f0ff;
+    --term-bg: #0d0f14; --term-text: #e6e6e6; --warn: #b42318; --ok: #1a7f37;
+    --shadow: 0 1px 2px rgba(20,22,40,.06), 0 8px 24px rgba(20,22,40,.08);
+    --fin: #f3f4f8; --fin-edge: #d4d7e2; --core: #14161d;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d0e12; --bg2: #121420; --panel: #181a21; --panel2: #1f222b;
+    --text: #ececf1; --muted: #9ea0ad; --line: #2b2e38; --line2: #23252e;
+    --accent: #4c8dff; --accent-text: #0b0c10; --accent-weak: #16233b;
+    --term-bg: #080a0f; --term-text: #e6e6e6; --warn: #ff7b72; --ok: #3fb950;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.45);
+    --fin: #e8eaf2; --fin-edge: #c7cad6; --core: #0a0b10;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --bg: #0d0e12; --bg2: #121420; --panel: #181a21; --panel2: #1f222b;
+      --text: #ececf1; --muted: #9ea0ad; --line: #2b2e38; --line2: #23252e;
+      --accent: #4c8dff; --accent-text: #0b0c10; --accent-weak: #16233b;
+      --term-bg: #080a0f; --term-text: #e6e6e6; --warn: #ff7b72; --ok: #3fb950;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.45);
+      --fin: #e8eaf2; --fin-edge: #c7cad6; --core: #0a0b10;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text);
+         background: radial-gradient(1200px 600px at 50% -10%, var(--bg2), var(--bg)) fixed;
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 40px; }
+
+  /* Header */
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand img.logo { width: 46px; height: 46px; border-radius: 12px; box-shadow: var(--shadow); }
+  .brand h1 { font-size: 1.25rem; margin: 0; letter-spacing: .2px; }
+  .brand .sub { color: var(--muted); font-size: .82rem; }
+  .top-actions { display: flex; gap: 8px; }
+  .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px;
+              border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer;
+              box-shadow: var(--shadow); transition: transform .08s, background .15s; }
+  .icon-btn:hover { background: var(--panel2); }
+  .icon-btn:active { transform: scale(.94); }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  /* Status card */
+  .statuscard { display: flex; align-items: center; gap: 22px; padding: 22px 24px; border-radius: 18px;
+                background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 18px; }
+  .ps5wrap { width: 128px; flex: none; display: grid; place-items: center; }
+  .ps5 { width: 112px; height: auto; display: block; }
+  .ps5 .fin { fill: var(--fin); stroke: var(--fin-edge); stroke-width: 1.5; }
+  .ps5 .core { fill: var(--core); }
+  .ps5 .base { fill: rgba(0,0,0,.18); }
+  .ps5 .led { fill: var(--led, #4a4d5a); transition: fill .4s; }
+  .ps5 .glow { fill: var(--led, #4a4d5a); opacity: var(--glow, 0); filter: blur(6px); transition: opacity .4s, fill .4s; }
+  .statusinfo { min-width: 0; }
+  .dot-row { display: flex; align-items: center; gap: 9px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--led, #4a4d5a);
+         box-shadow: 0 0 calc(10px * var(--glow, 0)) var(--led, #4a4d5a); transition: background .4s, box-shadow .4s; }
+  .state-label { font-size: 1.35rem; font-weight: 700; margin: 0; }
+  .state-sub { color: var(--muted); font-size: .9rem; margin-top: 2px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 11px; border-radius: 999px;
+           font-size: .74rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+           background: var(--accent-weak); color: var(--accent); border: 1px solid transparent; }
+  .badge.jb { background: rgba(54,211,106,.14); color: #1a7f37; }
+  :root[data-theme="dark"] .badge.jb { color: #4ade80; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme]) .badge.jb { color: #4ade80; } }
+  .badge[hidden] { display: none; }
+
+  /* state colors */
+  .statuscard[data-state="off"]     { --led: #5b5e6b; --glow: 0; }
+  .statuscard[data-state="rest"]    { --led: #ff9d2e; --glow: 1; }
+  .statuscard[data-state="on"]      { --led: #2b7fff; --glow: 1; }
+  .statuscard[data-state="jb"]      { --led: #35d36a; --glow: 1.3; }
+  .statuscard[data-state="unknown"] { --led: #6a6a78; --glow: 0; }
+  .statuscard[data-state="rest"] .led, .statuscard[data-state="rest"] .dot { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+
+  /* Action buttons */
+  .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .act { display: flex; align-items: center; gap: 11px; text-align: left; font: inherit; font-weight: 600;
+         padding: 13px 14px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel);
+         color: var(--text); cursor: pointer; box-shadow: var(--shadow); transition: transform .08s, background .15s, border-color .15s; }
+  .act:hover:not(:disabled) { background: var(--panel2); }
+  .act:active:not(:disabled) { transform: scale(.98); }
+  .act:disabled { opacity: .45; cursor: default; box-shadow: none; }
+  .act .ic { width: 34px; height: 34px; flex: none; border-radius: 9px; display: grid; place-items: center;
+             background: var(--accent-weak); color: var(--accent); }
+  .act .ic svg { width: 19px; height: 19px; }
+  .act .ic.warm { background: rgba(255,157,46,.16); color: #c7791a; }
+  :root[data-theme="dark"] .act .ic.warm { color: #ffb257; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme]) .act .ic.warm { color: #ffb257; } }
+  .act .lbl { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+  .act .lbl small { font-weight: 400; color: var(--muted); font-size: .76rem; }
+  .act.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .act.primary .ic { background: rgba(255,255,255,.22); color: var(--accent-text); }
+  .act.primary .lbl small { color: rgba(255,255,255,.85); }
+  :root[data-theme="dark"] .act.primary .lbl small { color: rgba(0,0,0,.6); }
+  .act.danger .ic { background: rgba(180,35,24,.14); color: var(--warn); }
+
+  /* Console */
+  .console-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 8px; }
+  .console-head span { font-size: .82rem; color: var(--muted); font-weight: 600; letter-spacing: .3px; }
+  #term { background: var(--term-bg); color: var(--term-text); border-radius: 14px; padding: 14px 16px;
+          height: 42vh; min-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+          font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 0;
+          border: 1px solid var(--line); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+  .answer { display: flex; gap: 8px; margin-top: 10px; }
+  .answer input { flex: 1; min-width: 0; font: 15px ui-monospace, Menlo, Consolas, monospace; padding: 11px 13px;
+                  border-radius: 11px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  .answer input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .answer button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--panel);
+                   color: var(--text); padding: 0 16px; border-radius: 11px; cursor: pointer; }
+  .answer button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .answer button:disabled { opacity: .45; cursor: default; }
+  #status { margin: 10px 2px 0; font-size: .9rem; color: var(--muted); min-height: 1.2em; }
+  #status.err { color: var(--warn); }
+
+  /* Info modal */
+  dialog#infoModal { width: min(680px, 94vw); max-height: 86vh; border: 1px solid var(--line); border-radius: 18px;
+                     padding: 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+  dialog#infoModal::backdrop { background: rgba(10,12,20,.55); backdrop-filter: blur(3px); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px;
+                border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); border-radius: 18px 18px 0 0; }
+  .modal-head h2 { margin: 0; font-size: 1.1rem; }
+  .modal-body { padding: 18px 20px; overflow: auto; }
+  .modal-body h3 { font-size: .95rem; margin: 18px 0 6px; }
+  .modal-body h3:first-child { margin-top: 0; }
+  .modal-body p, .modal-body li { color: var(--text); }
+  .modal-body ul { margin: 6px 0 10px; padding-left: 20px; }
+  .modal-body li { margin: 4px 0; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; }
+  .name { font-weight: 600; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  .ok { color: var(--ok); } .missing { color: var(--warn); }
+  pre.yaml { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto;
+             font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; margin: 6px 0 10px; }
+  .modal-body button { font: inherit; font-weight: 600; border: 1px solid var(--accent); background: var(--accent);
+                       color: var(--accent-text); padding: 6px 12px; border-radius: 9px; cursor: pointer; }
+  .close-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2);
+               color: var(--text); cursor: pointer; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="icon.png" alt="PS5 AutoJB">
+      <div>
+        <h1>PS5 AutoJB</h1>
+        <div class="sub">Power on &amp; load the YouTube (Y2JB) jailbreak</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="theme" class="icon-btn" title="Theme" aria-label="Change theme"></button>
+      <button id="info" class="icon-btn" title="How to use &amp; Home Assistant" aria-label="Info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- PS5 status -->
+  <section class="statuscard" id="ps5card" data-state="unknown">
+    <div class="ps5wrap">
+      <svg class="ps5" viewBox="0 0 160 212" aria-hidden="true">
+        <ellipse class="base" cx="80" cy="203" rx="44" ry="7"/>
+        <rect class="core" x="60" y="12" width="40" height="184" rx="9"/>
+        <path class="fin" d="M60 14 C38 19 33 40 37 72 L43 150 C45 180 53 192 60 194 Z"/>
+        <path class="fin" d="M100 14 C122 19 127 40 123 72 L117 150 C115 180 107 192 100 194 Z"/>
+        <rect class="glow" x="75" y="26" width="10" height="158" rx="5"/>
+        <rect class="led"  x="77" y="28" width="6"  height="154" rx="3"/>
+      </svg>
+    </div>
+    <div class="statusinfo">
+      <div class="dot-row"><span class="dot"></span><h2 class="state-label" id="stateLabel">Checking…</h2></div>
+      <div class="state-sub" id="stateSub">Reading the console's power state…</div>
+      <span class="badge jb" id="jbBadge" hidden>✓ Jailbroken</span>
+    </div>
+  </section>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="act primary" data-mode="run">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></span>
+      <span class="lbl">Power on + Jailbreak<small>From fully off</small></span>
+    </button>
+    <button class="act" data-mode="off" title="Send the console to rest mode over Remote Play (wakes again over the network or Bluetooth)">
+      <span class="ic warm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
+      <span class="lbl">Rest mode<small>Quick standby</small></span>
+    </button>
+    <button class="act" data-mode="pair">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg></span>
+      <span class="lbl">Pair<small>First-time setup</small></span>
+    </button>
+    <button class="act" data-mode="always" title="Open YouTube even if the console was not fully off (only if the jailbreak does not answer)">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></span>
+      <span class="lbl">Open YouTube anyway<small>Even if already on</small></span>
+    </button>
+    <button class="act" data-mode="status">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg></span>
+      <span class="lbl">Check status<small>On / rest / off</small></span>
+    </button>
+    <button class="act danger" id="b-stop">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>
+      <span class="lbl">Stop<small>Cancel the run</small></span>
+    </button>
+  </div>
+
+  <div class="console-head"><span>CONSOLE OUTPUT</span></div>
+  <pre id="term"></pre>
+  <div class="answer">
+    <input id="answer" autocomplete="off" placeholder="Type your answer to the question above, then Enter">
+    <button id="send" class="primary">Send</button>
+    <button id="enter" title="Send an empty answer (the same as pressing Enter in a terminal)">Enter</button>
+  </div>
+  <div id="status"></div>
+</main>
+
+<dialog id="infoModal">
+  <div class="modal-head">
+    <h2>How to use PS5 AutoJB</h2>
+    <button class="close-btn" id="infoClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <p>This powers the PS5 on (over Bluetooth, as a paired controller) and opens YouTube to load the Y2JB jailbreak.
+       The <b>first time</b>, run <b>Pair</b>: it explains each step and asks questions — type the answers in the box
+       under the console output.</p>
+    <ul>
+      <li><b>Power on + Jailbreak</b> — the everyday button: wake from fully off, open YouTube, confirm the jailbreak.</li>
+      <li><b>Rest mode</b> — standby over Remote Play; wakes again over the network or Bluetooth.</li>
+      <li><b>Pair</b> — one-time setup (console, controller over USB, Remote Play, YouTube reference).</li>
+      <li><b>Open YouTube anyway</b> — opens YouTube even if the console was already on (only if the jailbreak isn't answering).</li>
+    </ul>
+    <p>The light on the console above shows its state: <b>grey</b> off · <b>amber</b> rest · <b>blue</b> on ·
+       <b>green</b> jailbreak loaded.</p>
+    <h3>Use it from Home Assistant</h3>
+    <div id="ha-body"><p>Checking…</p></div>
+  </div>
+</dialog>
+
+<script>
+  const root = document.documentElement;
+  const term = document.getElementById("term");
+  const answer = document.getElementById("answer");
+  const statusEl = document.getElementById("status");
+  let next = 0, running = false, first = true, wasRunning = false;
+
+  function setStatus(text, err) { statusEl.textContent = text || ""; statusEl.className = err ? "err" : ""; }
+
+  /* ---- Theme (auto / light / dark) ---- */
+  const themeBtn = document.getElementById("theme");
+  const T_ICONS = {
+    auto: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" fill="none"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>`,
+    light: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
+    dark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`
+  };
+  const T_ORDER = ["auto", "light", "dark"];
+  let theme = localStorage.getItem("autojb-theme") || "auto";
+  function applyTheme() {
+    if (theme === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
+    themeBtn.innerHTML = T_ICONS[theme];
+    themeBtn.title = "Theme: " + theme + " — click to change";
+  }
+  themeBtn.addEventListener("click", () => {
+    theme = T_ORDER[(T_ORDER.indexOf(theme) + 1) % T_ORDER.length];
+    localStorage.setItem("autojb-theme", theme); applyTheme();
+  });
+  applyTheme();
+
+  /* ---- PS5 status light ---- */
+  const card = document.getElementById("ps5card");
+  const stateLabel = document.getElementById("stateLabel");
+  const stateSub = document.getElementById("stateSub");
+  const jbBadge = document.getElementById("jbBadge");
+  const SUB = {
+    jb: "Jailbreak payload is running on the console",
+    on: "Powered on — jailbreak not detected",
+    rest: "In rest mode — can wake over the network",
+    off: "Fully off — wakes over Bluetooth",
+    unknown: "No response from the console"
+  };
+  const LABEL = { jb: "Jailbroken", on: "Powered on", rest: "Rest mode", off: "Powered off", unknown: "Unknown" };
+  async function statusPoll() {
+    try {
+      const s = await (await fetch("api/status")).json();
+      const st = s.state || "unknown";
+      const key = (st === "on" && s.jailbreak) ? "jb" : st;
+      card.dataset.state = key;
+      stateLabel.textContent = LABEL[key] || "Unknown";
+      stateSub.textContent = (key === "unknown" && s.error) ? s.error : (SUB[key] || SUB.unknown);
+      jbBadge.hidden = key !== "jb";
+    } catch (e) {
+      card.dataset.state = "unknown";
+      stateLabel.textContent = "Unreachable";
+      stateSub.textContent = String(e);
+      jbBadge.hidden = true;
+    }
+  }
+  statusPoll();
+  setInterval(statusPoll, 5000);
+
+  /* ---- Run control ---- */
+  async function post(path, body) {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) setStatus(j.error || ("error " + r.status), true); else setStatus("");
+    return j;
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch("api/state?since=" + next);
+      const s = await r.json();
+      if (s.text) {
+        const atBottom = term.scrollTop + term.clientHeight >= term.scrollHeight - 30;
+        term.textContent += s.text;
+        if (atBottom || first) term.scrollTop = term.scrollHeight;
+      }
+      first = false;
+      next = s.next;
+      running = s.running;
+      answer.type = s.secret ? "password" : "text";
+      document.querySelectorAll("[data-mode]").forEach(b => b.disabled = running);
+      document.getElementById("b-stop").disabled = !running;
+      document.getElementById("send").disabled = !running;
+      document.getElementById("enter").disabled = !running;
+      answer.disabled = !running;
+      if (!statusEl.classList.contains("err"))
+        setStatus(running ? "Running: " + s.mode + (s.secret ? " (this answer is not shown)" : "")
+                          : (s.mode ? "Last run: " + s.mode + ", exit code " + s.exit : "Idle"));
+      if (wasRunning && !running) statusPoll();   // refresh the light as soon as a run ends
+      wasRunning = running;
+    } catch (e) {
+      setStatus("Cannot reach the add-on: " + e, true);
+    }
+    setTimeout(poll, 500);
+  }
+
+  document.querySelectorAll("[data-mode]").forEach(b =>
+    b.addEventListener("click", () => { setStatus(""); post("api/start", { mode: b.dataset.mode }); answer.focus(); }));
+  document.getElementById("b-stop").addEventListener("click", () => post("api/stop"));
+  function send(text) { post("api/input", { text }); answer.value = ""; answer.focus(); }
+  document.getElementById("send").addEventListener("click", () => send(answer.value));
+  document.getElementById("enter").addEventListener("click", () => send(""));
+  answer.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); send(answer.value); } });
+  poll();
+
+  /* ---- Info modal ---- */
+  const modal = document.getElementById("infoModal");
+  document.getElementById("info").addEventListener("click", () => modal.showModal());
+  document.getElementById("infoClose").addEventListener("click", () => modal.close());
+  modal.addEventListener("click", e => { if (e.target === modal) modal.close(); });
+
+  const haBody = document.getElementById("ha-body");
+  function esc(s) { return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+  async function haInfo() {
+    try {
+      const h = await (await fetch("api/ha")).json();
+      const S = esc(h.script), N = esc(h.sensor), E = esc(h.event), A = esc(h.addon);
+      let html = "";
+      if (!h.paired) {
+        html += `<p>Once paired, this creates the script <span class="name">${S}</span> in Home Assistant:
+          a button for your dashboards and an action for your automations.</p>`;
+      } else if (!h.script_exists) {
+        html += `<p class="missing">The script <span class="name">${S}</span> is not in Home Assistant yet.
+          <button id="mk">Create it</button></p>`;
+      } else {
+        html += `<p class="ok">Ready: the script <span class="name">${S}</span> exists in Home Assistant.</p>`;
+      }
+      html += `<ul>
+        <li><b>Button / action:</b> <span class="name">${S}</span> ("PS5: power on + YouTube jailbreak").
+            It does the same as Power on + Jailbreak above.</li>
+        <li><b>Last result:</b> <span class="name">${N}</span>: <code>running</code>, <code>ok</code> or
+            <code>error</code>, with the details as attributes.</li>
+        <li><b>When a run ends:</b> the event <span class="name">${E}</span> (with <code>ok</code> and the result).</li>
+      </ul>
+      <p>A dashboard button: add a <b>Button</b> card with the entity <code>${S}</code>. In an automation or a
+         script:</p>
+      <pre class="yaml">- action: ${S}
+# optional: wait for the result (about a minute from fully off), then check it
+- wait_for_trigger:
+    - trigger: event
+      event_type: ${E}
+  timeout: "00:03:00"
+- if: "{{ wait.trigger is none or not wait.trigger.event.data.ok }}"
+  then:
+    - action: persistent_notification.create
+      data:
+        message: "The PS5 jailbreak run failed: check ${N}"</pre>
+      <p>Without the script, the same run: action <code>hassio.addon_stdin</code> with <code>addon: ${A}</code> and
+         <code>input: run</code>.</p>`;
+      if (h.api) html += `<p class="missing">Home Assistant API: ${esc(h.api)}</p>`;
+      haBody.innerHTML = html;
+      const mk = document.getElementById("mk");
+      if (mk) mk.addEventListener("click", async () => { await post("api/ha/script"); haInfo(); });
+    } catch (e) {
+      haBody.innerHTML = "<p class='missing'>Cannot read it: " + esc(e) + "</p>";
+    }
+  }
+  haInfo();
+  setInterval(haInfo, 10000);
+</script>
+</body>
+</html>

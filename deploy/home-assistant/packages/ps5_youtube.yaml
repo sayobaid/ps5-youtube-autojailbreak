@@ -1,0 +1,65 @@
+# PS5 YouTube jailbreak (ps5-youtube container, :8731) in Home Assistant.
+#   script.ps5_youtube_jailbreak   power the PS5 on and, after a cold boot, open YouTube (Y2JB) to load the jailbreak
+#   sensor.ps5_youtube_run         the current run: idle / running / ok / error (polled from the container)
+# The service uses the host network, so it is reachable on 127.0.0.1:8731. The web page is at http://pi.local:8731
+# (also added to the sidebar below). Modes: run (power on + YouTube), always (open YouTube even if already on),
+# rehearse (go as far as YouTube selected, no press), status (on / rest / off).
+
+rest:
+  - resource: http://127.0.0.1:8731/api/state
+    scan_interval: 10
+    sensor:
+      - name: PS5 YouTube run
+        unique_id: ps5_youtube_run
+        icon: mdi:sony-playstation
+        value_template: >
+          {% if value_json.running %}running
+          {% elif value_json.exit is none %}idle
+          {% elif value_json.exit == 0 %}ok
+          {% else %}error{% endif %}
+        json_attributes: [running, mode, exit]
+  # Live power state (DDP), for the switch below: on / rest / off / unknown.
+  - resource: http://127.0.0.1:8731/api/status
+    scan_interval: 30
+    sensor:
+      - name: PS5 power
+        unique_id: ps5_power
+        icon: mdi:sony-playstation
+        value_template: "{{ value_json.state | default('unknown') }}"
+
+rest_command:
+  ps5_youtube_run:
+    url: http://127.0.0.1:8731/api/start
+    method: POST
+    content_type: application/json
+    payload: '{"mode": "{{ mode | default("run") }}"}'
+
+# Living-room on/off toggle. On = power on + reload the YouTube jailbreak; Off = standby (rest mode).
+# State comes from sensor.ps5_power (polled every 30s), so the toggle may take a moment to reflect reality.
+template:
+  - switch:
+      - name: "Living Room PS5"
+        unique_id: ps5_living_room
+        icon: mdi:sony-playstation
+        state: "{{ is_state('sensor.ps5_power', 'on') }}"
+        turn_on:
+          - action: rest_command.ps5_youtube_run
+            data:
+              mode: run
+        turn_off:
+          - action: rest_command.ps5_youtube_run
+            data:
+              mode: "off"
+
+script:
+  ps5_youtube_jailbreak:
+    alias: "PS5: power on + YouTube jailbreak"
+    icon: mdi:sony-playstation
+    mode: single
+    sequence:
+      - action: rest_command.ps5_youtube_run
+        data:
+          mode: run
+
+# The web page (Pair, Run, Status) is at http://pi.local:8731 . panel_iframe was removed from Home Assistant, so add
+# it to the sidebar via the UI if wanted: Settings > Dashboards > Add dashboard > "Webpage" > URL http://pi.local:8731/

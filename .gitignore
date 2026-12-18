@@ -1,0 +1,5 @@
+.DS_Store
+*.zip
+Intro.rtf
+config.json
+__pycache__/
