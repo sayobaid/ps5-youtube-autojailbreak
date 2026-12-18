@@ -12,6 +12,8 @@ The core is in [`oneclick-youtube-autojailbreak/`](oneclick-youtube-autojailbrea
 | `index.html` | **The web page:** status light, buttons and a live console for pairing and running. |
 | `icon.png`, `requirements.txt` | Logo and Python dependencies. |
 
+At the top level, `install.sh` / `start.sh` (Linux, macOS) and `install.bat` / `ps5.bat` (Windows) install and run it for you.
+
 ## How it works
 
 1. Checks the PS5 over the network (DDP): on, rest mode or off.
@@ -47,61 +49,83 @@ Features Available in Rest Mode > **Stay Connected to the Internet** and **Enabl
 
 ## Install
 
-Install in this order: `playdirector` goes first with `--no-deps`. One of its dependencies (`netifaces`) doesn't install
-on Windows with Python 3.12+, and the script doesn't need it.
+Download the repo (**Code > Download ZIP** and unzip it, or `git clone https://github.com/sayobaid/ps5-youtube-autojailbreak.git`),
+then run the installer for your system. It finds Python, creates a `.venv` folder and installs everything.
 
 **Linux / macOS**
 
 ```bash
-git clone https://github.com/sayobaid/ps5-youtube-autojailbreak.git
-cd ps5-youtube-autojailbreak/oneclick-youtube-autojailbreak
-python3 -m venv .venv
-.venv/bin/pip install --no-deps playdirector==0.4.2
-.venv/bin/pip install -r requirements.txt
+cd ps5-youtube-autojailbreak
+./install.sh
 ```
 
-On Linux, also install libusb for reading the controller during pairing (`sudo apt install libusb-1.0-0` on
-Debian/Raspberry Pi OS). Raw Bluetooth and USB access usually need root, so run the script with `sudo .venv/bin/python ...`.
+On Linux it also installs `libusb` with `sudo apt` if it's missing (needed to read the controller during pairing).
 
-**Windows (PowerShell)**
+**Windows**
 
-```powershell
-git clone https://github.com/sayobaid/ps5-youtube-autojailbreak.git
-cd ps5-youtube-autojailbreak\oneclick-youtube-autojailbreak
-py -m venv .venv
-.venv\Scripts\pip install --no-deps playdirector==0.4.2
-.venv\Scripts\pip install -r requirements.txt
-```
-
-The Linux-only packages in `requirements.txt` are skipped on Windows and macOS automatically.
+Double-click **`install.bat`**. If Python is missing, it tells you to install Python 3.12 from
+[python.org](https://www.python.org/downloads/) (tick **Add python.exe to PATH**), then run it again.
 
 ## After installing: where to go
 
-You have two ways to use it. Both do the same thing.
+**Linux / macOS: the web page**
 
-- **Web page (Linux / macOS):** start the server, then open **`http://<this computer>:8731`** in a browser and press
-  **Pair**:
-  ```bash
-  PS5_AUTO_YT_DIR=~/.ps5-auto-yt-jailbreak .venv/bin/python server.py
-  ```
-  To open the page from other devices on your network (phone, tablet), add `PS5_ALLOW_ALL=1`, as described below.
-- **Command line (any OS, the only option on Windows):** run `python ps5_youtube.py --pair`.
+```bash
+./start.sh          # then open http://localhost:8731 and press Pair
+./start.sh --lan    # the same, but open to your phone and other devices on your network
+```
 
-Pair once with the PS5 **on** and your profile in front. After that, one press of **Power on + Jailbreak** (or
-running `python ps5_youtube.py`) does everything.
+On Linux, `start.sh` asks for your password (`sudo`), because Bluetooth power-on and reading the controller need root.
+Set `PS5_NO_SUDO=1` to skip that. Press **Ctrl+C** to stop the page.
+
+**Windows: the menu**
+
+Double-click **`ps5.bat`**:
+
+```
+  1. Pair - first time only, with the PS5 on
+  2. Power on + jailbreak
+  3. Status - on, rest mode or off
+  4. Rest mode
+  5. Open YouTube anyway - if the jailbreak is not answering
+  6. Quit
+```
+
+If Windows Firewall asks about Python, allow it on **private networks**: it needs to talk to the PS5.
+
+Pair once with the PS5 **on** and your profile in front. After that, **Power on + Jailbreak** does everything.
+
+<details>
+<summary>Manual install (without the scripts)</summary>
+
+Install `playdirector` first with `--no-deps`. One of its dependencies (`netifaces`) doesn't install on Windows with
+Python 3.12+, and the script doesn't need it. Ignore pip's warning about it.
+
+```bash
+cd ps5-youtube-autojailbreak/oneclick-youtube-autojailbreak
+python3 -m venv .venv                                   # Windows: py -m venv .venv
+.venv/bin/pip install --no-deps playdirector==0.4.2      # Windows: .venv\Scripts\pip ...
+.venv/bin/pip install -r requirements.txt
+PS5_AUTO_YT_DIR=~/.ps5-auto-yt-jailbreak .venv/bin/python server.py    # the web page (Linux / macOS)
+.venv/bin/python ps5_youtube.py --pair                                 # or the command line (any OS)
+```
+
+On Linux, install libusb (`sudo apt install libusb-1.0-0`) and run with `sudo` for Bluetooth and USB.
+</details>
 
 ## Command line
 
-Here `python` means the venv's Python: `.venv/bin/python` (Linux/macOS) or `.venv\Scripts\python` (Windows).
+Everything the page does also works from the terminal. Use `./start.sh <command>` on Linux/macOS and
+`ps5.bat <command>` on Windows:
 
 ```bash
-python ps5_youtube.py --pair              # once: console, controller (Linux), Remote Play, YouTube; asks you step by step
-python ps5_youtube.py                     # power on and, after a cold boot, open YouTube to load the jailbreak
-python ps5_youtube.py --youtube always    # open YouTube even if the PS5 was already on
-python ps5_youtube.py --rehearse          # go as far as YouTube selected, without opening it
-python ps5_youtube.py status              # on / rest mode / off, touching nothing
-python ps5_youtube.py off                 # put the PS5 into rest mode
-python ps5_youtube.py --help              # every option
+./start.sh --pair              # once: console, controller (Linux), Remote Play, YouTube; asks you step by step
+./start.sh run                 # power on and, after a cold boot, open YouTube to load the jailbreak
+./start.sh --youtube always    # open YouTube even if the PS5 was already on
+./start.sh --rehearse          # go as far as YouTube selected, without opening it
+./start.sh status              # on / rest mode / off, touching nothing
+./start.sh off                 # put the PS5 into rest mode
+./start.sh --help              # every option
 ```
 
 It prints progress, then one JSON line with the result. The exit code is `0` on success, `1` on failure and `2` when
@@ -132,9 +156,9 @@ Secret answers (the PIN and passcode) are hidden while you type.
 
 ### Server settings (environment variables)
 
-- `PS5_AUTO_YT_DIR`: where the setup is kept. **Set it when running without Docker**, because the default is `/config`
-  (the container's folder).
-- `PS5_ALLOW_ALL=1`: lets any device on your network open the page. By default only `127.0.0.1` can, and
+- `PS5_AUTO_YT_DIR`: where the setup is kept. `start.sh` and `ps5.bat` use `~/.ps5-auto-yt-jailbreak`. Running
+  `server.py` by hand defaults to `/config` (the container's folder), so set it then.
+- `PS5_ALLOW_ALL=1` (what `./start.sh --lan` sets): lets any device on your network open the page. By default only `127.0.0.1` can, and
   `PS5_ALLOWED_IPS` adds specific addresses. **The page has no login**, so only open it up on a network you trust.
 - `PORT`: change the port (`8731`).
 

@@ -3,3 +3,4 @@
 Intro.rtf
 config.json
 __pycache__/
+.venv/
