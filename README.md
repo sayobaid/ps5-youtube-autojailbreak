@@ -5,7 +5,7 @@ One button in Home Assistant that powers on a PS5 over Bluetooth, opens YouTube 
 There are three ways to run the same code:
 
 - **`oneclick-youtube-autojailbreak/`**: a Home Assistant **add-on** for HA OS / Supervised, with a web page in the sidebar for pairing and running. See [`DOCS.md`](oneclick-youtube-autojailbreak/DOCS.md).
-- **`deploy/`**: for **HA Container** (no add-on supervisor). It runs as a Docker Compose service on port `8731`, with a YAML package (`deploy/home-assistant/packages/ps5_youtube.yaml`) that adds the script and sensor. Copy the core files (`server.py`, `ps5_youtube.py`, `index.html`, `requirements.txt`, `icon.png`) from the add-on folder next to `deploy/ps5-youtube/Dockerfile` to build it.
+- **`deploy/`**: for **HA Container** (no add-on supervisor). A Docker Compose service on port `8731`, plus a YAML package that adds the button, sensors and a PS5 switch to Home Assistant.
 - **Without Docker** (plain Python on Linux, Windows or macOS): see [Run it without Docker](#run-it-without-docker) below.
 
 ## What you need
@@ -15,6 +15,50 @@ There are three ways to run the same code:
 - For the one-time pairing: a controller already paired with the PS5 (a spare is best), a USB data cable, your PS5 profile's AccountId, and a Remote Play link PIN.
 
 Pairing stores secrets in `config.json`. Never commit or share that file.
+
+## Install, then where to go
+
+### Option 1: Home Assistant add-on (HA OS / Supervised)
+
+1. Copy the `oneclick-youtube-autojailbreak` folder into Home Assistant's `addons` folder (for example with the Samba
+   share add-on: `\\homeassistant.local\addons`).
+2. **Settings > Add-ons > Add-on Store > ⋮ > Check for updates.**
+3. Under **Local add-ons**, open it > **Install** > **Start**, and turn on **Show in sidebar**.
+
+**Then:** click **PS5 AutoJB** in the Home Assistant sidebar and press **Pair (first time)** with the PS5 on. When pairing
+is done, the add-on creates:
+- `script.ps5_youtube_jailbreak`: the button. Put it on a dashboard or use it in automations.
+- `sensor.ps5_youtube_jailbreak`: the result of the last run.
+
+If something fails, check the add-on's **Log** tab. More detail is in [`DOCS.md`](oneclick-youtube-autojailbreak/DOCS.md).
+
+### Option 2: HA Container (Docker Compose)
+
+1. Copy `server.py`, `ps5_youtube.py`, `index.html`, `requirements.txt` and `icon.png` from
+   `oneclick-youtube-autojailbreak/` into `deploy/ps5-youtube/`.
+2. Run it on the same host as Home Assistant: `cd deploy && docker compose up -d --build`. To add it to an existing
+   stack, copy the `ps5-youtube` service from [`deploy/docker-compose.yml`](deploy/docker-compose.yml).
+3. Copy `deploy/home-assistant/packages/ps5_youtube.yaml` into Home Assistant's `packages` folder. Packages must be turned
+   on in `configuration.yaml`:
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+   Then restart Home Assistant.
+
+**Then:** open **`http://<host>:8731`** in a browser (for example `http://raspberrypi.local:8731`) and press
+**Pair (first time)** with the PS5 on. That page also has Run and Status. In Home Assistant you get:
+- `script.ps5_youtube_jailbreak`: the button.
+- `switch.living_room_ps5`: on = power on + jailbreak, off = rest mode.
+- `sensor.ps5_youtube_run` (last run) and `sensor.ps5_power` (on / rest / off).
+
+To show the page in the sidebar: **Settings > Dashboards > Add dashboard > Webpage**, with URL `http://<host>:8731/`.
+If something fails: `docker logs ps5-youtube`.
+
+### Option 3: Without Docker
+
+See [Run it without Docker](#run-it-without-docker) below. **Then:** run `python ps5_youtube.py --pair` in the
+terminal, or on Linux/macOS start `server.py` and open `http://<this computer>:8731`.
 
 ## Run it without Docker
 

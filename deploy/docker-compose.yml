@@ -1,0 +1,20 @@
+# HA Container setup: run next to Home Assistant on the same host (the HA YAML package talks to 127.0.0.1:8731).
+# Before building, copy server.py, ps5_youtube.py, index.html, requirements.txt and icon.png from
+# ../oneclick-youtube-autojailbreak/ into ./ps5-youtube/ (next to its Dockerfile).
+services:
+  ps5-youtube:
+    container_name: ps5-youtube
+    build: ./ps5-youtube
+    restart: unless-stopped
+    network_mode: host               # DDP / Remote Play on the LAN, and Bluetooth HCI lives in the host's namespace
+    privileged: true                 # raw Bluetooth HCI (page the console as its controller) + USB for pairing
+    environment:
+      TZ: Etc/UTC                    # set your own time zone
+      PORT: "8731"
+      PS5_AUTO_YT_DIR: /config       # pairing keys + YouTube reference live here
+      PS5_ALLOW_ALL: "1"             # the page is served to the whole LAN and has no login: trusted networks only
+      PS5_MANAGE_SCRIPT: "0"         # the HA side comes from home-assistant/packages/ps5_youtube.yaml
+    volumes:
+      - ./ps5-youtube-config:/config
+      - /run/dbus:/run/dbus:ro         # BlueZ, for Bluetooth
+      - /dev/bus/usb:/dev/bus/usb      # controller over USB during the one-time pairing
