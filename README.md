@@ -142,3 +142,7 @@ Then open `http://<this computer>:8731` for the Pair / Run / Status buttons.
 
 To hook it into Home Assistant yourself, `deploy/home-assistant/packages/ps5_youtube.yaml` shows the YAML that the HA
 Container setup uses against this same page.
+
+## Special thanks
+
+Special thanks to [ewoodg](https://www.facebook.com/ewoodg).
