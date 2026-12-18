@@ -1,74 +1,119 @@
-# PS5 YouTube auto-jailbreak for Home Assistant
+# PS5 AutoJB: one-click YouTube (Y2JB) auto-jailbreak
 
-One button in Home Assistant that powers on a PS5 over Bluetooth, opens YouTube and loads the jailbreak.
+Powers on a PS5, opens YouTube and confirms the Y2JB jailbreak loaded, all in one command or one button press.
+It is plain Python and runs on Linux (e.g. a Raspberry Pi), Windows and macOS. Docker and Home Assistant are optional.
 
-There are three ways to run the same code:
+The core is in [`oneclick-youtube-autojailbreak/`](oneclick-youtube-autojailbreak/):
 
-- **`oneclick-youtube-autojailbreak/`**: a Home Assistant **add-on** for HA OS / Supervised, with a web page in the sidebar for pairing and running. See [`DOCS.md`](oneclick-youtube-autojailbreak/DOCS.md).
-- **`deploy/`**: for **HA Container** (no add-on supervisor). A Docker Compose service on port `8731`, plus a YAML package that adds the button, sensors and a PS5 switch to Home Assistant.
-- **Without Docker** (plain Python on Linux, Windows or macOS): see [Run it without Docker](#run-it-without-docker) below.
+| File | What it is |
+|---|---|
+| `ps5_youtube.py` | **The script.** Does all the work: pairing, power on, YouTube, jailbreak check. |
+| `server.py` | Optional web server for the page below (port `8731`). |
+| `index.html` | **The web page:** status light, buttons and a live console for pairing and running. |
+| `icon.png`, `requirements.txt` | Logo and Python dependencies. |
+
+## How it works
+
+1. Checks the PS5 over the network (DDP): on, rest mode or off.
+2. If it isn't on, powers it on. On Linux it uses Bluetooth, pretending to be a paired controller pressing PS, which
+   works even from **fully off**. Otherwise it wakes the PS5 from **rest mode** over the network.
+3. If the PS5 was fully off, the jailbreak is gone, so it opens a Remote Play session, goes to the Media row, finds
+   YouTube by comparing pictures and opens it. It only presses ✕ when it is sure YouTube is selected.
+4. Waits until the jailbreak answers on its ports, then reports the result.
 
 ## What you need
 
-- A Raspberry Pi (or another Linux host with Bluetooth) close to the PS5.
-- On the PS5: Media tab > YouTube > OPTIONS > "Keep on Home".
-- For the one-time pairing: a controller already paired with the PS5 (a spare is best), a USB data cable, your PS5 profile's AccountId, and a Remote Play link PIN.
+- A PS5 jailbroken through YouTube (Y2JB), on the same network as your computer.
+- On the PS5: highlight **YouTube** in Media > **OPTIONS** > **Keep on Home**, so it stays where the script looks.
+- Remote Play turned on for your profile: Settings > System > Remote Play > **Enable Remote Play**.
+- For pairing (once): your profile's **AccountId** and an 8-digit PIN from Settings > System > Remote Play >
+  **Link Device**. The pairing wizard explains where to find the AccountId.
+- **Python 3.10 or newer** (tested with 3.12).
+- *For power-on from fully off (Linux only):* a Bluetooth adapter near the PS5 (a Raspberry Pi's built-in one works
+  at about 30 cm), plus a controller already paired with the PS5 and a USB data cable. A **spare controller** is
+  best, because its Bluetooth address becomes the computer's "wake" identity.
 
-Pairing stores secrets in `config.json`. Never commit or share that file.
+### What works where
 
-## Install, then where to go
+| | Linux (e.g. Raspberry Pi OS) | Windows | macOS |
+|---|---|---|---|
+| Power on from **fully off** (Bluetooth) | Yes | No | No |
+| Power on from **rest mode** (network) | Yes | Yes | Yes |
+| Open YouTube + load the jailbreak | Yes | Yes | Yes |
+| Web page (`server.py`) | Yes | No (needs `pty`), use the command line | Yes |
 
-### Option 1: Home Assistant add-on (HA OS / Supervised)
+Without Bluetooth, leave the PS5 in **rest mode** (not fully off) and turn on Settings > System > Power Saving >
+Features Available in Rest Mode > **Stay Connected to the Internet** and **Enable Turning On PS5 from Network**.
 
-1. Copy the `oneclick-youtube-autojailbreak` folder into Home Assistant's `addons` folder (for example with the Samba
-   share add-on: `\\homeassistant.local\addons`).
-2. **Settings > Add-ons > Add-on Store > ⋮ > Check for updates.**
-3. Under **Local add-ons**, open it > **Install** > **Start**, and turn on **Show in sidebar**.
+## Install
 
-**Then:** click **PS5 AutoJB** in the Home Assistant sidebar and press **Pair (first time)** with the PS5 on. When pairing
-is done, the add-on creates:
-- `script.ps5_youtube_jailbreak`: the button. Put it on a dashboard or use it in automations.
-- `sensor.ps5_youtube_jailbreak`: the result of the last run.
+Install in this order: `playdirector` goes first with `--no-deps`. One of its dependencies (`netifaces`) doesn't install
+on Windows with Python 3.12+, and the script doesn't need it.
 
-If something fails, check the add-on's **Log** tab. More detail is in [`DOCS.md`](oneclick-youtube-autojailbreak/DOCS.md).
+**Linux / macOS**
 
-### Option 2: HA Container (Docker Compose)
+```bash
+git clone https://github.com/sayobaid/ps5-youtube-autojailbreak.git
+cd ps5-youtube-autojailbreak/oneclick-youtube-autojailbreak
+python3 -m venv .venv
+.venv/bin/pip install --no-deps playdirector==0.4.2
+.venv/bin/pip install -r requirements.txt
+```
 
-1. Copy `server.py`, `ps5_youtube.py`, `index.html`, `requirements.txt` and `icon.png` from
-   `oneclick-youtube-autojailbreak/` into `deploy/ps5-youtube/`.
-2. Run it on the same host as Home Assistant: `cd deploy && docker compose up -d --build`. To add it to an existing
-   stack, copy the `ps5-youtube` service from [`deploy/docker-compose.yml`](deploy/docker-compose.yml).
-3. Copy `deploy/home-assistant/packages/ps5_youtube.yaml` into Home Assistant's `packages` folder. Packages must be turned
-   on in `configuration.yaml`:
-   ```yaml
-   homeassistant:
-     packages: !include_dir_named packages
-   ```
-   Then restart Home Assistant.
+On Linux, also install libusb for reading the controller during pairing (`sudo apt install libusb-1.0-0` on
+Debian/Raspberry Pi OS). Raw Bluetooth and USB access usually need root, so run the script with `sudo .venv/bin/python ...`.
 
-**Then:** open **`http://<host>:8731`** in a browser (for example `http://raspberrypi.local:8731`) and press
-**Pair (first time)** with the PS5 on. That page also has Run and Status. In Home Assistant you get:
-- `script.ps5_youtube_jailbreak`: the button.
-- `switch.living_room_ps5`: on = power on + jailbreak, off = rest mode.
-- `sensor.ps5_youtube_run` (last run) and `sensor.ps5_power` (on / rest / off).
+**Windows (PowerShell)**
 
-To show the page in the sidebar: **Settings > Dashboards > Add dashboard > Webpage**, with URL `http://<host>:8731/`.
-If something fails: `docker logs ps5-youtube`.
+```powershell
+git clone https://github.com/sayobaid/ps5-youtube-autojailbreak.git
+cd ps5-youtube-autojailbreak\oneclick-youtube-autojailbreak
+py -m venv .venv
+.venv\Scripts\pip install --no-deps playdirector==0.4.2
+.venv\Scripts\pip install -r requirements.txt
+```
 
-### Option 3: Without Docker
+The Linux-only packages in `requirements.txt` are skipped on Windows and macOS automatically.
 
-See [Run it without Docker](#run-it-without-docker) below. **Then:** run `python ps5_youtube.py --pair` in the
-terminal, or on Linux/macOS start `server.py` and open `http://<this computer>:8731`.
+## After installing: where to go
+
+You have two ways to use it. Both do the same thing.
+
+- **Web page (Linux / macOS):** start the server, then open **`http://<this computer>:8731`** in a browser and press
+  **Pair**:
+  ```bash
+  PS5_AUTO_YT_DIR=~/.ps5-auto-yt-jailbreak .venv/bin/python server.py
+  ```
+  To open the page from other devices on your network (phone, tablet), add `PS5_ALLOW_ALL=1`, as described below.
+- **Command line (any OS, the only option on Windows):** run `python ps5_youtube.py --pair`.
+
+Pair once with the PS5 **on** and your profile in front. After that, one press of **Power on + Jailbreak** (or
+running `python ps5_youtube.py`) does everything.
+
+## Command line
+
+Here `python` means the venv's Python: `.venv/bin/python` (Linux/macOS) or `.venv\Scripts\python` (Windows).
+
+```bash
+python ps5_youtube.py --pair              # once: console, controller (Linux), Remote Play, YouTube; asks you step by step
+python ps5_youtube.py                     # power on and, after a cold boot, open YouTube to load the jailbreak
+python ps5_youtube.py --youtube always    # open YouTube even if the PS5 was already on
+python ps5_youtube.py --rehearse          # go as far as YouTube selected, without opening it
+python ps5_youtube.py status              # on / rest mode / off, touching nothing
+python ps5_youtube.py off                 # put the PS5 into rest mode
+python ps5_youtube.py --help              # every option
+```
+
+It prints progress, then one JSON line with the result. The exit code is `0` on success, `1` on failure and `2` when
+setup is missing. The setup is saved in `~/.ps5-auto-yt-jailbreak/config.json` (the `PS5_AUTO_YT_DIR` environment
+variable changes the folder). **It holds your pairing keys: never share or commit it.**
 
 ## The web page (`index.html`)
 
-`index.html` is the control page that `server.py` serves on port `8731`. The add-on shows it in the sidebar, and in the
-other setups you open `http://<host>:8731`. It must be in the same folder as `server.py`, `ps5_youtube.py` and `icon.png`.
+`server.py` serves `index.html` on port `8731`. Keep both in the same folder as `ps5_youtube.py` and `icon.png`.
 
 **At the top:** a picture of the console with a light that shows its live state: **grey** off, **amber** rest mode,
 **blue** on, **green** jailbreak loaded (also shown as **✓ Jailbroken**).
-
-**Buttons:**
 
 | Button | What it does |
 |---|---|
@@ -83,99 +128,59 @@ other setups you open `http://<host>:8731`. It must be in the same folder as `se
 answer in the box underneath and press **Send**. **Enter** sends an empty answer, like pressing Enter in a terminal.
 Secret answers (the PIN and passcode) are hidden while you type.
 
-**Top-right icons:** the theme button switches between light and dark. The ⓘ button opens the help panel, which also shows the
-Home Assistant entities. In the add-on, that panel has a **Create it** button if the script is missing.
+**Top-right icons:** the theme button switches between light and dark. The ⓘ button opens the help panel.
 
-**HTTP API** (what the page and the HA YAML use, handy for your own automations):
+### Server settings (environment variables)
+
+- `PS5_AUTO_YT_DIR`: where the setup is kept. **Set it when running without Docker**, because the default is `/config`
+  (the container's folder).
+- `PS5_ALLOW_ALL=1`: lets any device on your network open the page. By default only `127.0.0.1` can, and
+  `PS5_ALLOWED_IPS` adds specific addresses. **The page has no login**, so only open it up on a network you trust.
+- `PORT`: change the port (`8731`).
+
+### HTTP API
+
+The page uses this API, and you can call it from your own scripts or automations:
 - `GET /api/status`: power state (`on` / `rest` / `off`) and whether the jailbreak is loaded.
 - `GET /api/state`: the current or last run (running, mode, exit code, output).
 - `POST /api/start` with `{"mode": "run"}`: start a run. Modes: `run`, `off`, `pair`, `always`, `status`, `rehearse`, `reference`.
 - `POST /api/input` with `{"text": "..."}`: answer the running script. `POST /api/stop`: cancel it.
 
-The page has no login. Only expose it on a network you trust.
+## Optional: run it in Docker
 
-## Run it without Docker
+The compose file in [`deploy/`](deploy/) runs the web page as a service on Linux, with Bluetooth and USB passed
+through.
 
-Everything lives in `oneclick-youtube-autojailbreak/`. The script `ps5_youtube.py` does the work, and `server.py` is an optional web page for it.
+1. Copy `server.py`, `ps5_youtube.py`, `index.html`, `requirements.txt` and `icon.png` from
+   `oneclick-youtube-autojailbreak/` into `deploy/ps5-youtube/`.
+2. `cd deploy && docker compose up -d --build`
+3. Open **`http://<host>:8731`** and press **Pair**. Logs: `docker logs ps5-youtube`.
 
-### What works where
+## Optional: Home Assistant
 
-| | Linux (e.g. Raspberry Pi OS) | Windows | macOS |
-|---|---|---|---|
-| Power on from **fully off** (Bluetooth) | Yes, with a Bluetooth adapter near the PS5 | No | No |
-| Power on from **rest mode** (network) | Yes | Yes | Yes |
-| Open YouTube + load the jailbreak (Remote Play) | Yes | Yes | Yes |
-| Web page (`server.py`) | Yes | No (needs `pty`), use the command line | Yes |
+You don't need Home Assistant. If you use it, there are two ways to get a PS5 button in it.
 
-Without Bluetooth (Windows, macOS, or Linux without an adapter), leave the PS5 in **rest mode**, not fully off, and turn on
-Settings > System > Power Saving > Features Available in Rest Mode > **Stay Connected to the Internet** and
-**Enable Turning On PS5 from Network**.
+**Home Assistant OS / Supervised: install as an add-on.**
+1. Copy the `oneclick-youtube-autojailbreak` folder into Home Assistant's `addons` folder (for example with the Samba
+   share add-on: `\\homeassistant.local\addons`).
+2. **Settings > Add-ons > Add-on Store > ⋮ > Check for updates.** Under **Local add-ons**, open it > **Install** >
+   **Start**, and turn on **Show in sidebar**.
+3. Open **PS5 AutoJB** in the sidebar (the same web page as above) and press **Pair**. After pairing, it creates
+   `script.ps5_youtube_jailbreak` (a button for dashboards and automations) and `sensor.ps5_youtube_jailbreak` (the last
+   result). More detail is in [`DOCS.md`](oneclick-youtube-autojailbreak/DOCS.md).
 
-You need **Python 3.10 or newer** (tested with 3.12) on the same network as the PS5.
-
-### Install
-
-Install in this order: `playdirector` goes first with `--no-deps`. One of its dependencies (`netifaces`) does not install
-on Windows with Python 3.12+, and the script does not need it.
-
-**Linux / macOS**
-
-```bash
-git clone https://github.com/sayobaid/ps5-youtube-autojailbreak.git
-cd ps5-youtube-autojailbreak/oneclick-youtube-autojailbreak
-python3 -m venv .venv
-.venv/bin/pip install --no-deps playdirector==0.4.2
-.venv/bin/pip install -r requirements.txt
-```
-
-On Linux, for Bluetooth power-on and for reading the controller over USB during pairing, also install libusb
-(`sudo apt install libusb-1.0-0` on Debian/Raspberry Pi OS). Raw Bluetooth and USB access usually need root, so run
-the commands below with `sudo .venv/bin/python ...`.
-
-**Windows (PowerShell)**
-
-```powershell
-git clone https://github.com/sayobaid/ps5-youtube-autojailbreak.git
-cd ps5-youtube-autojailbreak\oneclick-youtube-autojailbreak
-py -m venv .venv
-.venv\Scripts\pip install --no-deps playdirector==0.4.2
-.venv\Scripts\pip install -r requirements.txt
-```
-
-The Linux-only packages in `requirements.txt` are skipped on Windows and macOS automatically.
-
-### Use it from the command line
-
-Below, `python` means the venv's Python: `.venv/bin/python` (Linux/macOS) or `.venv\Scripts\python` (Windows).
-
-```bash
-python ps5_youtube.py --pair      # once, with the PS5 ON and your profile in front; it walks you through each step
-python ps5_youtube.py             # power on and, after a cold boot, open YouTube to load the jailbreak
-python ps5_youtube.py status      # on / rest mode / off, without touching anything
-python ps5_youtube.py off         # put the PS5 into rest mode
-python ps5_youtube.py --help      # every option
-```
-
-Pairing asks for your profile's AccountId and an 8-digit PIN from Settings > System > Remote Play > Link Device
-(`--pair` explains where to find each one). The setup is saved in `~/.ps5-auto-yt-jailbreak/config.json`. Set the
-`PS5_AUTO_YT_DIR` environment variable to keep it somewhere else.
-
-### Web page (Linux / macOS)
-
-```bash
-PS5_AUTO_YT_DIR=~/.ps5-auto-yt-jailbreak PS5_ALLOW_ALL=1 PS5_MANAGE_SCRIPT=0 .venv/bin/python server.py
-```
-
-Then open `http://<this computer>:8731` for the Pair / Run / Status buttons.
-- `PS5_AUTO_YT_DIR`: where the setup is kept. Without it the server uses `/config`, the add-on's folder.
-- `PS5_ALLOW_ALL=1`: serves anyone on your LAN. The page has no login, so leave this out on networks you don't trust
-  (by default only `127.0.0.1` can connect; `PS5_ALLOWED_IPS` adds addresses).
-- `PS5_MANAGE_SCRIPT=0`: don't create Home Assistant entities. To have it create the button and sensor in Home Assistant
-  instead, set `PS5_HA_API=http://<home-assistant>:8123/api` and `PS5_HA_TOKEN=<long-lived access token>`.
-- `PORT`: change the port (8731).
-
-To hook it into Home Assistant yourself, `deploy/home-assistant/packages/ps5_youtube.yaml` shows the YAML that the HA
-Container setup uses against this same page.
+**Home Assistant Container: use the Docker setup plus a YAML package.**
+1. Run the [Docker setup](#optional-run-it-in-docker) on the same host as Home Assistant.
+2. Copy [`deploy/home-assistant/packages/ps5_youtube.yaml`](deploy/home-assistant/packages/ps5_youtube.yaml) into
+   Home Assistant's `packages` folder, with packages turned on in `configuration.yaml`:
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+   Then restart Home Assistant. You get `script.ps5_youtube_jailbreak`, `switch.living_room_ps5` (on = power on +
+   jailbreak, off = rest mode), `sensor.ps5_youtube_run` and `sensor.ps5_power`.
+3. Optional: to show the page in the sidebar, go to **Settings > Dashboards > Add dashboard > Webpage** and use
+   `http://<host>:8731/`.
 
 ## Special thanks
 
