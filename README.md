@@ -60,6 +60,40 @@ If something fails: `docker logs ps5-youtube`.
 See [Run it without Docker](#run-it-without-docker) below. **Then:** run `python ps5_youtube.py --pair` in the
 terminal, or on Linux/macOS start `server.py` and open `http://<this computer>:8731`.
 
+## The web page (`index.html`)
+
+`index.html` is the control page that `server.py` serves on port `8731`. The add-on shows it in the sidebar, and in the
+other setups you open `http://<host>:8731`. It must be in the same folder as `server.py`, `ps5_youtube.py` and `icon.png`.
+
+**At the top:** a picture of the console with a light that shows its live state: **grey** off, **amber** rest mode,
+**blue** on, **green** jailbreak loaded (also shown as **✓ Jailbroken**).
+
+**Buttons:**
+
+| Button | What it does |
+|---|---|
+| **Power on + Jailbreak** | The everyday button: powers on from fully off, opens YouTube and checks that the jailbreak loaded. |
+| **Rest mode** | Puts the PS5 into rest mode over Remote Play. |
+| **Pair** | The one-time setup: console, controller over USB, Remote Play and the YouTube reference. |
+| **Open YouTube anyway** | Opens YouTube even if the PS5 was already on (use it only if the jailbreak isn't answering). |
+| **Check status** | Shows whether the PS5 is on, in rest mode or off. |
+| **Stop** | Cancels the current run. |
+
+**Console output:** shows the script's progress live. When it asks a question (during **Pair**, for example), type the
+answer in the box underneath and press **Send**. **Enter** sends an empty answer, like pressing Enter in a terminal.
+Secret answers (the PIN and passcode) are hidden while you type.
+
+**Top-right icons:** ◐ switches between light and dark themes. ⓘ opens the help panel, which also shows the
+Home Assistant entities. In the add-on, that panel has a **Create it** button if the script is missing.
+
+**HTTP API** (what the page and the HA YAML use, handy for your own automations):
+- `GET /api/status`: power state (`on` / `rest` / `off`) and whether the jailbreak is loaded.
+- `GET /api/state`: the current or last run (running, mode, exit code, output).
+- `POST /api/start` with `{"mode": "run"}`: start a run. Modes: `run`, `off`, `pair`, `always`, `status`, `rehearse`, `reference`.
+- `POST /api/input` with `{"text": "..."}`: answer the running script. `POST /api/stop`: cancel it.
+
+The page has no login. Only expose it on a network you trust.
+
 ## Run it without Docker
 
 Everything lives in `oneclick-youtube-autojailbreak/`. The script `ps5_youtube.py` does the work, and `server.py` is an optional web page for it.
