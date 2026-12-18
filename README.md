@@ -3,6 +3,15 @@
 Powers on a PS5, opens YouTube and confirms the Y2JB jailbreak loaded, all in one command or one button press.
 It is plain Python and runs on Linux (e.g. a Raspberry Pi), Windows and macOS. Docker and Home Assistant are optional.
 
+## Demo
+
+[![Demo video](https://img.youtube.com/vi/xIUw3uFz3Cw/hqdefault.jpg)](https://youtube.com/shorts/xIUw3uFz3Cw)
+
+- YouTube: https://youtube.com/shorts/xIUw3uFz3Cw
+- Instagram: https://www.instagram.com/p/Dg1GcyeokWj/
+
+## What's in it
+
 The core is in [`oneclick-youtube-autojailbreak/`](oneclick-youtube-autojailbreak/):
 
 | File | What it is |
